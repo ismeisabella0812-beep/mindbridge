@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Feather, Settings2, Check, Home as HomeIcon, Compass, Mail, Users } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Feather, Settings2, Check, Home as HomeIcon, Compass, Mail, Users, Moon, Sun } from 'lucide-react';
 import { THEMES, themeFor } from './config';
 import { CrisisTrigger } from './components/Crisis';
-import { loadSettings, saveSettings, type Language, type Settings } from './lib/store';
+import { loadSettings, saveSettings, type ColorMode, type Language, type Settings } from './lib/store';
 import { useCopy, useI18n } from './lib/i18n';
 import { sound } from './sound';
 import Home from './pages/Home';
-import Assess from './pages/Assess';
-import Report from './pages/Report';
-import Talk from './pages/Talk';
-import Teachers from './pages/Teachers';
-import About from './pages/About';
-import Board from './pages/Board';
+
+const Assess = lazy(() => import('./pages/Assess'));
+const Report = lazy(() => import('./pages/Report'));
+const Talk = lazy(() => import('./pages/Talk'));
+const Teachers = lazy(() => import('./pages/Teachers'));
+const About = lazy(() => import('./pages/About'));
+const Board = lazy(() => import('./pages/Board'));
 
 const ROUTES = ['home', 'assess', 'report', 'talk', 'teachers', 'about', 'board'] as const;
 export type Route = (typeof ROUTES)[number];
@@ -43,6 +44,8 @@ export default function App() {
   const { locale, setLanguage, t } = useI18n();
   const copy = useCopy();
 
+  const isDark = settings.colorMode === 'dark';
+
   useEffect(() => {
     const onHash = () => {
       setRoute(routeFromHash());
@@ -57,6 +60,11 @@ export default function App() {
     if (!settings.sound) sound.mute();
     saveSettings({ ...settings, language: locale });
   }, [settings, locale]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#111716' : '#f6f8f7');
+  }, [isDark]);
 
   useEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -88,13 +96,17 @@ export default function App() {
     setLanguage(language);
     setSettings(current => ({ ...current, language }));
   };
+  const toggleColorMode = () => {
+    const next: ColorMode = isDark ? 'light' : 'dark';
+    setSettings(current => ({ ...current, colorMode: next }));
+  };
 
   const isActive = (target: Route) => route === target || (route === 'report' && target === 'assess');
 
   const page = {
     home: <Home />,
     assess: <Assess />,
-    report: <Report paperTheme={settings.paperTheme} />,
+    report: <Report paperTheme={settings.paperTheme} isDark={isDark} />,
     talk: <Talk settings={settings} />,
     teachers: <Teachers />,
     about: <About paperTheme={settings.paperTheme} />,
@@ -103,7 +115,7 @@ export default function App() {
 
   return (
     <div
-      className={`mb-app${reduced ? ' reduce-motion' : ''}`}
+      className={`mb-app${reduced ? ' reduce-motion' : ''}${isDark ? ' is-dark' : ''}`}
       lang={locale}
       style={{ '--paper-accent': theme.accent, '--paper-color': theme.paper } as CSSProperties}
     >
@@ -131,6 +143,15 @@ export default function App() {
 
           <div className="mb-tools">
             <CrisisTrigger />
+            <button
+              type="button"
+              className="mb-icon"
+              aria-label={t('settings.toggleTheme')}
+              title={t('settings.toggleTheme')}
+              onClick={toggleColorMode}
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
             <button
               type="button"
               className="mb-lang-pill"
@@ -162,6 +183,7 @@ export default function App() {
                     </div>
                   </div>
                   <h3>{t('settings.display')}</h3>
+                  <label><span>{t('settings.darkMode')}</span><input type="checkbox" checked={isDark} onChange={toggleColorMode} /></label>
                   <label><span>{t('settings.sound')}</span><input type="checkbox" checked={settings.sound} onChange={e => { const next = { ...settings, sound: e.target.checked }; sound.settings = next; setSettings(next); void sound.unlock(); }} /></label>
                   <label className="mb-range"><span>{t('settings.volume')}</span><input aria-label={t('settings.volume')} type="range" min={0} max={1} step={0.05} value={settings.volume} onChange={e => setSettings({ ...settings, volume: Number(e.target.value) })} /></label>
                   <label><span>{t('settings.reducedMotion')}</span><input type="checkbox" checked={settings.reducedMotion} onChange={e => setSettings({ ...settings, reducedMotion: e.target.checked })} /></label>
@@ -178,7 +200,11 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mb-main" key={route}>{page}</main>
+      <main className="mb-main" key={route}>
+        <Suspense fallback={<div className="mb-page"><div className="mb-loading-skeleton" /></div>}>
+          {page}
+        </Suspense>
+      </main>
 
       <footer className="mb-footer">
         <div className="mb-footer-inner">

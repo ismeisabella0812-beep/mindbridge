@@ -31,8 +31,9 @@ export type EventType = 'assess_start' | 'assess_abandon' | 'assess_submit' | 'r
 export interface LogEvent { type: EventType; at: string; meta?: Record<string, string | number | boolean>; }
 
 export type Language = 'zh' | 'en';
-export interface Settings { sound: boolean; volume: number; reducedMotion: boolean; paperTheme: string; language: Language; }
-export const DEFAULT_SETTINGS: Settings = { sound: false, volume: 0.3, reducedMotion: false, paperTheme: 'garden', language: 'zh' };
+export type ColorMode = 'light' | 'dark';
+export interface Settings { sound: boolean; volume: number; reducedMotion: boolean; paperTheme: string; language: Language; colorMode?: ColorMode; }
+export const DEFAULT_SETTINGS: Settings = { sound: false, volume: 0.3, reducedMotion: false, paperTheme: 'garden', language: 'zh', colorMode: 'light' };
 
 function read<T>(name: string, fallback: T): T {
   try {
@@ -52,7 +53,12 @@ export const storageAvailable = () => {
 
 export const loadSettings = (): Settings => {
   const stored = read<Partial<Settings>>('settings', {});
-  return { ...DEFAULT_SETTINGS, ...stored, language: stored.language === 'en' ? 'en' : 'zh' };
+  return {
+    ...DEFAULT_SETTINGS,
+    ...stored,
+    language: stored.language === 'en' ? 'en' : 'zh',
+    colorMode: stored.colorMode === 'dark' ? 'dark' : 'light',
+  };
 };
 export const saveSettings = (s: Settings) => write('settings', s);
 
@@ -116,6 +122,9 @@ export const withdrawConsent = () => write('consent', { accepted: false, at: '' 
 
 export const loadDismissedResources = (): string[] => read<string[]>('dismissed_resources', []);
 export const saveDismissedResources = (ids: string[]) => write('dismissed_resources', [...new Set(ids)]);
+
+export const loadSavedResources = (): string[] => read<string[]>('saved_resources', []);
+export const saveSavedResources = (ids: string[]) => write('saved_resources', [...new Set(ids)]);
 
 export function exportAll(language: Language = loadSettings().language) {
   return JSON.stringify({

@@ -1,6 +1,7 @@
 import type { DimensionId, Report } from './scoring';
 
 export type ResourcePlatform = 'facebook' | 'website';
+export type ResourceLang = 'zh' | 'en';
 export type CoverTone = 'teal' | 'blue' | 'indigo' | 'amber' | 'rose' | 'sage' | 'violet' | 'sky';
 
 export interface ResourceTag {
@@ -12,6 +13,7 @@ export interface ResourceTag {
 export interface ResourceEntry {
   id: string;
   platform: ResourcePlatform;
+  lang?: ResourceLang;
   name: string;
   handle: string;
   url: string;
@@ -161,10 +163,14 @@ export function recommendResources(
     selectedTags: string[];
     dismissedIds: string[];
     platform: 'all' | ResourcePlatform;
+    langFilter?: 'all' | ResourceLang;
+    savedIds?: string[];
+    savedOnly?: boolean;
   },
 ): RecommendationResult {
-  const { report, selectedTags, dismissedIds, platform } = options;
+  const { report, selectedTags, dismissedIds, platform, langFilter = 'all', savedIds = [], savedOnly = false } = options;
   const dismissedSet = new Set(dismissedIds);
+  const savedSet = new Set(savedIds);
   const profile = buildUserProfile(report);
 
   // Soft negative feedback: count tags appearing in dismissed items
@@ -177,9 +183,13 @@ export function recommendResources(
   }
 
   const totalProfileWeight = ALL_DIMS.reduce((sum, dim) => sum + profile.weights[dim], 0);
-  const visible = entries.filter(
-    entry => !dismissedSet.has(entry.id) && (platform === 'all' || entry.platform === platform),
-  );
+  const visible = entries.filter(entry => {
+    if (savedOnly) return savedSet.has(entry.id);
+    if (dismissedSet.has(entry.id)) return false;
+    if (platform !== 'all' && entry.platform !== platform) return false;
+    if (langFilter !== 'all' && (entry.lang ?? 'en') !== langFilter) return false;
+    return true;
+  });
 
   const ranked: RankedResource[] = visible.map((entry, originalIndex) => {
     const tagHits = entry.tags.filter(t => selectedTags.includes(t));

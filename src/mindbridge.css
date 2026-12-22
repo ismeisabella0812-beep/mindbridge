@@ -1954,6 +1954,269 @@ details.mb-rules p { font-size: var(--mb-small); color: var(--site-muted); max-w
 .mb-about-channel-head .mb-secondary { padding: 7px 14px; font-size: 12.5px; }
 .mb-about-channel-item > p:last-child { font-size: 13.5px; color: var(--site-muted); }
 
+/* ---------- Phase 2/3/4 新增组件样式 ---------- */
+.mb-loading-skeleton {
+  height: 320px;
+  border-radius: 22px;
+  border: var(--mb-hair);
+  background: linear-gradient(90deg, var(--site-surface) 25%, var(--site-surface-soft) 50%, var(--site-surface) 75%);
+  background-size: 200% 100%;
+  animation: mb-shimmer 1.4s infinite;
+}
+@keyframes mb-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* Report history pills, deltas, and action row */
+.mb-history-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: var(--mb-hair);
+  background: var(--site-surface);
+  box-shadow: var(--mb-shadow-sm);
+}
+.mb-history-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--site-subtle);
+  white-space: nowrap;
+}
+.mb-history-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+.mb-history-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: var(--mb-hair);
+  background: var(--site-bg);
+  font-size: 12.5px;
+  color: var(--site-muted);
+  transition: all var(--mb-dur) var(--mb-ease);
+}
+.mb-history-pill b { font-weight: 600; color: inherit; }
+.mb-history-pill span { font-size: 11.5px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.mb-history-pill:hover { border-color: rgba(45, 122, 120, 0.4); color: var(--site-fg); }
+.mb-history-pill.active {
+  background: var(--site-accent-soft);
+  border-color: var(--site-accent);
+  color: var(--site-accent);
+}
+
+.mb-letter-cta-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-family: var(--site-font);
+}
+.mb-letter-cta-row .mb-primary, .mb-letter-cta-row .mb-secondary { padding: 9px 16px; font-size: 13px; }
+
+.mb-dim-name { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mb-delta {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.mb-delta.down { background: var(--site-accent-soft); color: var(--site-accent); }
+.mb-delta.up { background: var(--site-rose-soft); color: var(--site-rose); }
+.mb-delta.same { background: var(--site-surface-soft); color: var(--site-subtle); }
+
+/* Talk report context pill */
+.mb-context-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(45, 122, 120, 0.28);
+  background: var(--site-accent-soft);
+  color: var(--site-accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+.mb-context-pill span { flex: 1; }
+.mb-context-pill button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: var(--site-accent);
+}
+.mb-context-pill button:hover { background: rgba(45, 122, 120, 0.14); }
+
+/* Assess keyboard hint, active focus highlight, dim completion pill */
+.mb-method-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mb-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--site-subtle);
+}
+.mb-item.focused {
+  background: color-mix(in srgb, var(--site-accent-soft) 45%, transparent);
+  margin-inline: -14px;
+  padding-inline: 14px;
+  border-radius: 14px;
+}
+.mb-dim-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--site-accent-soft);
+  color: var(--site-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Teachers language filter, cover pills, and bookmark icon */
+.mb-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mb-cover-pills { display: flex; align-items: center; gap: 5px; }
+.mb-lang-chip {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--site-muted);
+}
+.mb-lang-chip.zh { background: rgba(45, 122, 120, 0.9); color: #ffffff; }
+.mb-rcard-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mb-bookmark-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: var(--mb-hair);
+  background: var(--site-bg);
+  color: var(--site-subtle);
+  flex-shrink: 0;
+  transition: all var(--mb-dur) var(--mb-ease);
+}
+.mb-bookmark-btn:hover { color: var(--site-accent); border-color: rgba(45, 122, 120, 0.35); }
+.mb-bookmark-btn.active {
+  background: var(--site-accent-soft);
+  border-color: var(--site-accent);
+  color: var(--site-accent);
+}
+
+/* ---------- 夜间护眼深色模式 (Dark Mode) ---------- */
+.mb-app.is-dark {
+  --site-bg: #111716;
+  --site-surface: #18211f;
+  --site-surface-soft: #1f2a27;
+  --site-fg: #e8f0ed;
+  --site-muted: #9bada7;
+  --site-subtle: #73857f;
+  --site-accent: #58b6b2;
+  --site-accent-hover: #6dc5c1;
+  --site-accent-soft: rgba(88, 182, 178, 0.16);
+  --site-on-accent: #0d1514;
+  --site-border: rgba(232, 240, 237, 0.09);
+  --site-border-strong: rgba(232, 240, 237, 0.17);
+  --site-rose: #eb7878;
+  --site-rose-soft: rgba(235, 120, 120, 0.15);
+  --site-amber: #e3a154;
+  --site-amber-soft: rgba(227, 161, 84, 0.15);
+  --mb-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.24), 0 4px 12px -4px rgba(0, 0, 0, 0.32);
+  --mb-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+  --mb-shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.35), 0 28px 60px -24px rgba(0, 0, 0, 0.65);
+}
+
+.mb-app.is-dark .mb-backdrop {
+  background:
+    radial-gradient(60% 50% at 10% -5%, rgba(88, 182, 178, 0.12), transparent 65%),
+    radial-gradient(50% 45% at 92% 4%, rgba(227, 161, 84, 0.06), transparent 60%),
+    var(--site-bg);
+}
+.mb-app.is-dark .mb-header { background: rgba(17, 23, 22, 0.82); }
+.mb-app.is-dark .mb-nav { background: rgba(24, 33, 31, 0.85); }
+.mb-app.is-dark .mb-help-btn:hover, .mb-app.is-dark .mb-help-btn.active { background: rgba(235, 120, 120, 0.24); }
+.mb-app.is-dark .mb-spotlight {
+  border-color: rgba(88, 182, 178, 0.25);
+  background:
+    radial-gradient(90% 80% at 100% 0%, rgba(88, 182, 178, 0.12), transparent 60%),
+    linear-gradient(180deg, #1b2523 0%, #151d1b 100%);
+}
+.mb-app.is-dark .mb-spot-cat:hover { background: #1f2a27; }
+.mb-app.is-dark .mb-spot-cat-count { background: rgba(232, 240, 237, 0.08); }
+.mb-app.is-dark .mb-cat-card.active {
+  background: linear-gradient(180deg, rgba(88, 182, 178, 0.14), #18211f 65%);
+}
+.mb-app.is-dark .mb-cat-card.accent-indigo .mb-cat-icon { background: rgba(132, 134, 226, 0.18); color: #a7a9f2; }
+.mb-app.is-dark .mb-cat-card.accent-rose .mb-cat-icon { background: rgba(235, 120, 120, 0.18); color: #eb7878; }
+.mb-app.is-dark .mb-cat-card.accent-amber .mb-cat-icon { background: rgba(227, 161, 84, 0.18); color: #e3a154; }
+.mb-app.is-dark .mb-assess-bar { background: rgba(24, 33, 31, 0.9); }
+.mb-app.is-dark .mb-dot:hover { background: #222e2b; }
+.mb-app.is-dark .mb-letter {
+  background-color: #1a2321 !important;
+  color: #e6efec !important;
+  border-color: rgba(88, 182, 178, 0.22);
+}
+.mb-app.is-dark .mb-letter-greeting, .mb-app.is-dark .mb-editor { color: #e6efec; }
+.mb-app.is-dark .mb-letter-out { background: #1c2624 !important; }
+.mb-app.is-dark .mb-empty, .mb-app.is-dark .mb-thread-empty, .mb-app.is-dark .mb-resume-strip {
+  background: rgba(24, 33, 31, 0.78);
+}
+.mb-app.is-dark .mb-referral { background: linear-gradient(180deg, rgba(235, 120, 120, 0.1), #18211f); }
+.mb-app.is-dark .mb-adaptive-banner.active {
+  background: linear-gradient(135deg, rgba(88, 182, 178, 0.14), #18211f 60%);
+}
+.mb-app.is-dark .mb-rcard-cover.cover-teal   { background: linear-gradient(135deg, #1b3b39 0%, #24514e 100%); }
+.mb-app.is-dark .mb-rcard-cover.cover-blue   { background: linear-gradient(135deg, #1d2f4a 0%, #264269 100%); }
+.mb-app.is-dark .mb-rcard-cover.cover-indigo { background: linear-gradient(135deg, #24264b 0%, #34376d 100%); }
+.mb-app.is-dark .mb-rcard-cover.cover-violet { background: linear-gradient(135deg, #302247 0%, #443163 100%); }
+.mb-app.is-dark .mb-rcard-cover.cover-sage   { background: linear-gradient(135deg, #1f3626 0%, #2b4a34 100%); }
+.mb-app.is-dark .mb-rcard-cover.cover-rose   { background: linear-gradient(135deg, #422227 0%, #5c3037 100%); }
+.mb-app.is-dark .mb-rcard-cover.cover-sky    { background: linear-gradient(135deg, #1a3545 0%, #234c63 100%); }
+.mb-app.is-dark .mb-rcard-cover.cover-amber  { background: linear-gradient(135deg, #42311b 0%, #5c4424 100%); }
+.mb-app.is-dark .mb-rcard-orb { background: rgba(255, 255, 255, 0.08); }
+.mb-app.is-dark .mb-rcard-avatar { background: rgba(17, 23, 22, 0.85); border-color: rgba(232, 240, 237, 0.2); color: #e8f0ed; }
+.mb-app.is-dark .mb-platform-pill { background: rgba(17, 23, 22, 0.82); color: #e8f0ed; }
+.mb-app.is-dark .mb-platform-pill.fb { color: #6fb2ff; }
+.mb-app.is-dark .mb-lang-chip { background: rgba(17, 23, 22, 0.75); color: #b7c6c0; }
+.mb-app.is-dark .mb-rcard-btn-primary.fb { background: rgba(24, 119, 242, 0.22); color: #79b8ff; }
+.mb-app.is-dark .mb-rcard-btn-primary.fb:hover { background: #1877f2; color: #ffffff; }
+.mb-app.is-dark .mb-rcard-btn-dismiss { background: #232f2c; color: var(--site-fg); }
+.mb-app.is-dark .mb-rcard-btn-dismiss:hover { background: #2c3a37; }
+.mb-app.is-dark .mb-warn { color: #f0be81; }
+.mb-app.is-dark .mb-footer { background: rgba(24, 33, 31, 0.55); }
+.mb-app.is-dark .mb-mobile-nav { background: rgba(24, 33, 31, 0.92); }
+.mb-app.is-dark .about .mb-card.consent { background: linear-gradient(180deg, rgba(88, 182, 178, 0.09), #18211f); }
+
 /* ---------- 减少动态 ---------- */
 .mb-app.reduce-motion *, .mb-app.reduce-motion *::before, .mb-app.reduce-motion *::after {
   animation-duration: 1ms !important;

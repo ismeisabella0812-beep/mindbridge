@@ -45,7 +45,10 @@ export async function probeService(): Promise<ServiceMode> {
   if (modeCache) return modeCache;
   try {
     const res = await fetch(`${ENDPOINT}?action=health`, { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
-    if (!res.ok) { modeCache = 'unavailable'; return modeCache; }
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('application/json')) {
+      modeCache = 'unavailable';
+      return modeCache;
+    }
     const data = await res.json();
     modeCache = data?.ok === true && data.mode === 'live' ? 'live' : 'unconfigured';
   } catch {
@@ -56,7 +59,14 @@ export async function probeService(): Promise<ServiceMode> {
 
 const tooLong = (text: string) => Array.from(text).length > LIMITS.maxInputChars;
 
-export async function sendTurn(input: { text: string; history: { role: 'user' | 'assistant'; text: string }[]; sessionId?: string; token?: string; locale?: Language }): Promise<TurnResult> {
+export async function sendTurn(input: {
+  text: string;
+  history: { role: 'user' | 'assistant'; text: string }[];
+  sessionId?: string;
+  token?: string;
+  locale?: Language;
+  context?: string;
+}): Promise<TurnResult> {
   const locale = input.locale ?? 'zh';
   const count = Array.from(input.text).length;
   if (tooLong(input.text)) {
@@ -73,6 +83,7 @@ export async function sendTurn(input: { text: string; history: { role: 'user' | 
     locale,
     ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     ...(input.token ? { token: input.token } : {}),
+    ...(input.context ? { context: input.context } : {}),
   };
   try {
     const res = await fetch(`${ENDPOINT}?action=reply`, {

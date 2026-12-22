@@ -3,18 +3,22 @@ import { useContent, useI18n } from '../lib/i18n';
 import {
   latestReport,
   loadDismissedResources,
+  loadSavedResources,
   log,
   saveDismissedResources,
+  saveSavedResources,
 } from '../lib/store';
 import {
   recommendResources,
   type ResourceDirectory,
   type ResourceEntry,
+  type ResourceLang,
   type ResourcePlatform,
 } from '../lib/recommender';
 import { maxScore } from '../lib/scoring';
 import {
   ArrowRight,
+  Bookmark,
   Compass,
   ExternalLink,
   Globe,
@@ -35,8 +39,17 @@ function FacebookIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-function ResourceCover({ entry, matchLabel }: { entry: ResourceEntry; matchLabel: string | null }) {
+function ResourceCover({
+  entry,
+  matchLabel,
+  langLabel,
+}: {
+  entry: ResourceEntry;
+  matchLabel: string | null;
+  langLabel: string;
+}) {
   const isFb = entry.platform === 'facebook';
+  const isZh = (entry.lang ?? 'en') === 'zh';
   return (
     <div className={`mb-rcard-cover cover-${entry.cover}`}>
       <div className="mb-rcard-cover-shapes" aria-hidden="true">
@@ -45,10 +58,13 @@ function ResourceCover({ entry, matchLabel }: { entry: ResourceEntry; matchLabel
       </div>
 
       <div className="mb-rcard-cover-top">
-        <span className={`mb-platform-pill ${isFb ? 'fb' : 'web'}`}>
-          {isFb ? <FacebookIcon size={12} /> : <Globe size={12} />}
-          {isFb ? 'Facebook' : 'Web'}
-        </span>
+        <div className="mb-cover-pills">
+          <span className={`mb-platform-pill ${isFb ? 'fb' : 'web'}`}>
+            {isFb ? <FacebookIcon size={12} /> : <Globe size={12} />}
+            {isFb ? 'Facebook' : 'Web'}
+          </span>
+          <span className={`mb-lang-chip${isZh ? ' zh' : ''}`}>{langLabel}</span>
+        </div>
         {matchLabel && (
           <span className="mb-match-pill">
             <Sparkles size={11} />
@@ -70,8 +86,11 @@ export default function Teachers() {
   const report = useMemo(() => latestReport(), []);
 
   const [platform, setPlatform] = useState<'all' | ResourcePlatform>('all');
+  const [langFilter, setLangFilter] = useState<'all' | ResourceLang>('all');
+  const [savedOnly, setSavedOnly] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [dismissed, setDismissed] = useState<string[]>(() => loadDismissedResources());
+  const [saved, setSaved] = useState<string[]>(() => loadSavedResources());
   const [batchIndex, setBatchIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [spinTick, setSpinTick] = useState(0);
@@ -80,13 +99,20 @@ export default function Teachers() {
     log('teachers_open', { hasReport: Boolean(report) });
   }, [report]);
 
-  // Reset to top batch whenever filter intent changes
   useEffect(() => {
     setBatchIndex(0);
-  }, [platform, selectedTags]);
+  }, [platform, langFilter, savedOnly, selectedTags]);
 
   const toggleTag = (id: string) => {
     setSelectedTags(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id].slice(0, 3)));
+  };
+
+  const toggleSave = (id: string) => {
+    setSaved(prev => {
+      const next = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
+      saveSavedResources(next);
+      return next;
+    });
   };
 
   const dismissCard = (id: string) => {
@@ -110,23 +136,25 @@ export default function Teachers() {
         selectedTags,
         dismissedIds: dismissed,
         platform,
+        langFilter,
+        savedIds: saved,
+        savedOnly,
       }),
-    [directory.entries, report, selectedTags, dismissed, platform],
+    [directory.entries, report, selectedTags, dismissed, platform, langFilter, saved, savedOnly],
   );
 
   const totalBatches = Math.max(1, Math.ceil(rec.items.length / BATCH_SIZE));
   const safeBatch = batchIndex % totalBatches;
 
   const visibleItems = useMemo(() => {
-    if (showAll || rec.items.length <= BATCH_SIZE) return rec.items;
+    if (showAll || savedOnly || rec.items.length <= BATCH_SIZE) return rec.items;
     const start = safeBatch * BATCH_SIZE;
     const slice = rec.items.slice(start, start + BATCH_SIZE);
-    // Keep the row nicely filled with 4 cards by wrapping around if the final batch has fewer than 4
     if (slice.length < BATCH_SIZE && rec.items.length > BATCH_SIZE) {
       return [...slice, ...rec.items.slice(0, BATCH_SIZE - slice.length)];
     }
     return slice;
-  }, [rec.items, safeBatch, showAll]);
+  }, [rec.items, safeBatch, showAll, savedOnly]);
 
   const handleNextBatch = () => {
     setShowAll(false);
@@ -145,8 +173,9 @@ export default function Teachers() {
       all: active.length,
       facebook: active.filter(e => e.platform === 'facebook').length,
       website: active.filter(e => e.platform === 'website').length,
+      saved: directory.entries.filter(e => saved.includes(e.id)).length,
     };
-  }, [directory.entries, dismissed]);
+  }, [directory.entries, dismissed, saved]);
 
   const topDimSummary = formatList(
     rec.topSignals.map(s => `${t(`teachers.dimNames.${s.id}`)} (${formatNumber(s.score)}/${formatNumber(maxScore)})`),
@@ -201,18 +230,18 @@ export default function Teachers() {
             <button
               type="button"
               role="tab"
-              aria-selected={platform === 'all'}
-              className={platform === 'all' ? 'active' : ''}
-              onClick={() => setPlatform('all')}
+              aria-selected={!savedOnly && platform === 'all'}
+              className={!savedOnly && platform === 'all' ? 'active' : ''}
+              onClick={() => { setSavedOnly(false); setPlatform('all'); }}
             >
               {t('teachers.platformAll')} <em>{formatNumber(counts.all)}</em>
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={platform === 'facebook'}
-              className={platform === 'facebook' ? 'active' : ''}
-              onClick={() => setPlatform('facebook')}
+              aria-selected={!savedOnly && platform === 'facebook'}
+              className={!savedOnly && platform === 'facebook' ? 'active' : ''}
+              onClick={() => { setSavedOnly(false); setPlatform('facebook'); }}
             >
               <FacebookIcon size={13} />
               {t('teachers.platformFacebook')} <em>{formatNumber(counts.facebook)}</em>
@@ -220,16 +249,26 @@ export default function Teachers() {
             <button
               type="button"
               role="tab"
-              aria-selected={platform === 'website'}
-              className={platform === 'website' ? 'active' : ''}
-              onClick={() => setPlatform('website')}
+              aria-selected={!savedOnly && platform === 'website'}
+              className={!savedOnly && platform === 'website' ? 'active' : ''}
+              onClick={() => { setSavedOnly(false); setPlatform('website'); }}
             >
               <Globe size={13} />
               {t('teachers.platformWebsite')} <em>{formatNumber(counts.website)}</em>
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={savedOnly}
+              className={savedOnly ? 'active' : ''}
+              onClick={() => setSavedOnly(true)}
+            >
+              <Bookmark size={13} />
+              {t('teachers.savedTab')} <em>{formatNumber(counts.saved)}</em>
+            </button>
           </div>
 
-          {rec.items.length > BATCH_SIZE && (
+          {!savedOnly && rec.items.length > BATCH_SIZE && (
             <div className="mb-batch-actions">
               <span className="mb-batch-status">
                 {showAll
@@ -261,30 +300,46 @@ export default function Teachers() {
           )}
         </div>
 
-        <div className="mb-chips" role="group" aria-label={t('teachers.filterLabel')}>
-          {directory.tags.map(tag => (
-            <button
-              key={tag.id}
-              type="button"
-              className={`mb-chip${selectedTags.includes(tag.id) ? ' on' : ''}`}
-              aria-pressed={selectedTags.includes(tag.id)}
-              onClick={() => toggleTag(tag.id)}
-            >
-              {tag.name}
-            </button>
-          ))}
-          {selectedTags.length > 0 && (
-            <button type="button" className="mb-chip-clear" onClick={() => setSelectedTags([])}>
-              {t('teachers.clearFilter')}
-            </button>
-          )}
-        </div>
+        {!savedOnly && (
+          <div className="mb-filter-row">
+            <div className="mb-mode-toggle" role="group" aria-label={t('teachers.langAll')}>
+              <button type="button" className={langFilter === 'all' ? 'active' : ''} onClick={() => setLangFilter('all')}>
+                {t('teachers.langAll')}
+              </button>
+              <button type="button" className={langFilter === 'zh' ? 'active' : ''} onClick={() => setLangFilter('zh')}>
+                {t('teachers.langZh')}
+              </button>
+              <button type="button" className={langFilter === 'en' ? 'active' : ''} onClick={() => setLangFilter('en')}>
+                {t('teachers.langEn')}
+              </button>
+            </div>
+
+            <div className="mb-chips" role="group" aria-label={t('teachers.filterLabel')}>
+              {directory.tags.map(tag => (
+                <button
+                  key={tag.id}
+                  type="button"
+                  className={`mb-chip${selectedTags.includes(tag.id) ? ' on' : ''}`}
+                  aria-pressed={selectedTags.includes(tag.id)}
+                  onClick={() => toggleTag(tag.id)}
+                >
+                  {tag.name}
+                </button>
+              ))}
+              {selectedTags.length > 0 && (
+                <button type="button" className="mb-chip-clear" onClick={() => setSelectedTags([])}>
+                  {t('teachers.clearFilter')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {rec.items.length === 0 ? (
         <div className="mb-empty">
-          <p>{t('teachers.emptyHidden')}</p>
-          {rec.dismissedCount > 0 && (
+          <p>{savedOnly ? t('teachers.emptySaved') : t('teachers.emptyHidden')}</p>
+          {!savedOnly && rec.dismissedCount > 0 && (
             <button type="button" className="mb-secondary" onClick={restoreCards}>
               <RotateCcw size={14} />
               {t('teachers.restoreAll', { count: formatNumber(rec.dismissedCount) })}
@@ -293,13 +348,15 @@ export default function Teachers() {
         </div>
       ) : (
         <section
-          key={`${platform}-${selectedTags.join(',')}-${showAll ? 'all' : safeBatch}`}
+          key={`${platform}-${langFilter}-${savedOnly ? 'saved' : 'all'}-${selectedTags.join(',')}-${showAll ? 'all' : safeBatch}`}
           className="mb-social-grid mb-batch-fade"
           aria-label={t('teachers.resultsLabel')}
         >
           {visibleItems.map(({ entry, matchPercent, tagHits, topDims, mode }) => {
             const isFb = entry.platform === 'facebook';
+            const isSaved = saved.includes(entry.id);
             const matchLabel = matchPercent !== null ? t('teachers.matchBadge', { pct: formatNumber(matchPercent) }) : null;
+            const langLabel = (entry.lang ?? 'en') === 'zh' ? t('teachers.langBadgeZh') : t('teachers.langBadgeEn');
 
             let reasonText: string | null = null;
             if (mode === 'both' && tagHits.length > 0) {
@@ -318,12 +375,24 @@ export default function Teachers() {
 
             return (
               <article key={entry.id} className="mb-rcard">
-                <ResourceCover entry={entry} matchLabel={matchLabel} />
+                <ResourceCover entry={entry} matchLabel={matchLabel} langLabel={langLabel} />
 
                 <div className="mb-rcard-body">
-                  <div className="mb-rcard-title">
-                    <h3>{entry.name}</h3>
-                    <span className="mb-rcard-handle">{entry.handle}</span>
+                  <div className="mb-rcard-title-row">
+                    <div className="mb-rcard-title">
+                      <h3>{entry.name}</h3>
+                      <span className="mb-rcard-handle">{entry.handle}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`mb-bookmark-btn${isSaved ? ' active' : ''}`}
+                      aria-label={isSaved ? t('teachers.saved') : t('teachers.save')}
+                      aria-pressed={isSaved}
+                      title={isSaved ? t('teachers.saved') : t('teachers.save')}
+                      onClick={() => toggleSave(entry.id)}
+                    >
+                      <Bookmark size={15} fill={isSaved ? 'currentColor' : 'none'} />
+                    </button>
                   </div>
 
                   <p className="mb-rcard-sub">{entry.badge}</p>
@@ -355,13 +424,15 @@ export default function Teachers() {
                       {isFb ? <UserPlus size={15} /> : <ExternalLink size={15} />}
                       {isFb ? t('teachers.actionFacebook') : t('teachers.actionWebsite')}
                     </a>
-                    <button
-                      type="button"
-                      className="mb-rcard-btn-dismiss"
-                      onClick={() => dismissCard(entry.id)}
-                    >
-                      {t('teachers.dismiss')}
-                    </button>
+                    {!savedOnly && (
+                      <button
+                        type="button"
+                        className="mb-rcard-btn-dismiss"
+                        onClick={() => dismissCard(entry.id)}
+                      >
+                        {t('teachers.dismiss')}
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -370,7 +441,7 @@ export default function Teachers() {
         </section>
       )}
 
-      {rec.dismissedCount > 0 && rec.items.length > 0 && (
+      {!savedOnly && rec.dismissedCount > 0 && rec.items.length > 0 && (
         <div className="mb-restore-row">
           <button type="button" className="mb-ghost" onClick={restoreCards}>
             <RotateCcw size={14} />

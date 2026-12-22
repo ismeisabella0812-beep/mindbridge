@@ -6,6 +6,7 @@ import {
   scoreCategory,
   type Answers,
   type AssessmentBank,
+  type AssessmentCategory,
   type RuleBook,
 } from '../lib/scoring';
 import { useContent, useCopy, useI18n } from '../lib/i18n';
@@ -26,9 +27,11 @@ import {
   Check,
   Heart,
   Info,
+  Keyboard,
   Moon,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Users,
   X,
   Zap,
@@ -54,11 +57,26 @@ export default function Assess() {
   const { t, formatNumber } = useI18n();
 
   const [categoryId, setCategoryId] = useState<string>(() => getCategory(categoryFromHash(), bank).id);
-  const category = useMemo(() => getCategory(categoryId, bank), [categoryId, bank]);
+  const rawCategory = useMemo(() => getCategory(categoryId, bank), [categoryId, bank]);
 
-  const [answers, setAnswers] = useState<Answers>(() => loadAssessDraft(category.id));
+  const [quickMode, setQuickMode] = useState(false);
+
+  // Build active category slice: Deep = all 10 items/dim (50 Qs), Quick = first 3 core items/dim (15 Qs)
+  const category = useMemo<AssessmentCategory>(() => {
+    if (!quickMode) return rawCategory;
+    return {
+      ...rawCategory,
+      dimensions: rawCategory.dimensions.map(d => ({
+        ...d,
+        items: d.items.slice(0, 3),
+      })),
+    };
+  }, [rawCategory, quickMode]);
+
+  const [answers, setAnswers] = useState<Answers>(() => loadAssessDraft(rawCategory.id));
   const [step, setStep] = useState(0);
   const [viewAll, setViewAll] = useState(false);
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const [noticeMissing, setNoticeMissing] = useState<number | null>(null);
   const [consent, setConsent] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
@@ -77,10 +95,11 @@ export default function Assess() {
   }, [bank.categories]);
 
   useEffect(() => {
-    setAnswers(loadAssessDraft(category.id));
+    setAnswers(loadAssessDraft(rawCategory.id));
     setStep(0);
+    setActiveItemId(null);
     setNoticeMissing(null);
-  }, [category.id]);
+  }, [rawCategory.id]);
 
   const incomplete = {
     label: t('assess.incompleteLabel'),
@@ -93,6 +112,24 @@ export default function Assess() {
   const trigger = dimensionTrigger(perDim, bank.meta.scale.max);
   const done = total - categoryMissingCount(answers, category, bank.meta.scale);
 
+  const visibleDimensions = useMemo(
+    () =>
+      viewAll
+        ? category.dimensions.map((d, di) => ({ d, di }))
+        : [{ d: category.dimensions[step] ?? category.dimensions[0], di: step }],
+    [category.dimensions, step, viewAll],
+  );
+
+  const visibleItemIds = useMemo(
+    () => visibleDimensions.flatMap(({ d }) => d.items.map(i => i.id)),
+    [visibleDimensions],
+  );
+
+  const effectiveActiveId =
+    activeItemId && visibleItemIds.includes(activeItemId)
+      ? activeItemId
+      : visibleItemIds.find(id => answers[id] === undefined) ?? visibleItemIds[0] ?? null;
+
   const selectCategory = (id: string) => {
     setCategoryId(id);
     if (location.hash !== `#/assess?cat=${id}`) {
@@ -104,21 +141,46 @@ export default function Assess() {
     if (!started.current) { started.current = true; log('assess_start', { category: category.id }); }
     setAnswers(prev => {
       const next = { ...prev, [id]: value };
-      saveAssessDraft(category.id, next);
+      saveAssessDraft(rawCategory.id, next);
       return next;
     });
     setNoticeMissing(null);
+
+    // Gently advance active highlight to the next item
+    const idx = visibleItemIds.indexOf(id);
+    if (idx >= 0 && idx + 1 < visibleItemIds.length) {
+      setActiveItemId(visibleItemIds[idx + 1]);
+    }
   };
 
+  // Keyboard 1–5 quick answer for the currently active question
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (consent) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const num = Number(e.key);
+      if (num >= bank.meta.scale.min && num <= bank.meta.scale.max && effectiveActiveId) {
+        e.preventDefault();
+        set(effectiveActiveId, num);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const resetCurrentDraft = () => {
-    clearAssessDraft(category.id);
+    clearAssessDraft(rawCategory.id);
     setAnswers({});
     setStep(0);
+    setActiveItemId(null);
     setNoticeMissing(null);
   };
 
   const goStep = (next: number) => {
     setStep(Math.max(0, Math.min(category.dimensions.length - 1, next)));
+    setActiveItemId(null);
     if (formRef.current) {
       const top = formRef.current.getBoundingClientRect().top + window.scrollY - 235;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
@@ -129,9 +191,10 @@ export default function Assess() {
     if (!save) return;
     const report = scoreCategory(category, answers, bank, rules, incomplete);
     addReport(report, answers);
-    clearAssessDraft(category.id);
+    clearAssessDraft(rawCategory.id);
     log('assess_submit', {
       category: category.id,
+      quick: quickMode,
       missing: categoryMissingCount(answers, category, bank.meta.scale),
       triggered: report.triggered.length,
     });
@@ -158,11 +221,9 @@ export default function Assess() {
     requestFinish();
   };
 
-  const visibleDimensions = viewAll
-    ? category.dimensions.map((d, di) => ({ d, di }))
-    : [{ d: category.dimensions[step] ?? category.dimensions[0], di: step }];
-
   const isLastStep = step === category.dimensions.length - 1;
+  const currentDim = category.dimensions[step] ?? category.dimensions[0];
+  const currentDimComplete = !viewAll && currentDim.items.every(item => answers[item.id] !== undefined);
 
   return (
     <div className="mb-page assess">
@@ -175,7 +236,7 @@ export default function Assess() {
       <section className="mb-cat-grid" aria-label={t('assess.categoryLabel')}>
         {bank.categories.map(cat => {
           const Icon = CAT_ICONS[cat.id] ?? Heart;
-          const active = cat.id === category.id;
+          const active = cat.id === rawCategory.id;
           const catTotal = cat.dimensions.reduce((n, d) => n + d.items.length, 0);
           const draftMap = active ? answers : loadAssessDraft(cat.id);
           const draftDone = catTotal - categoryMissingCount(draftMap, cat, bank.meta.scale);
@@ -220,6 +281,14 @@ export default function Assess() {
                 <RotateCcw size={12} />{t('assess.clearDraft')}
               </button>
             )}
+            <div className="mb-mode-toggle" role="group" aria-label={t('assess.depthDeep')}>
+              <button type="button" className={quickMode ? 'active' : ''} onClick={() => setQuickMode(true)}>
+                {t('assess.depthQuick')}
+              </button>
+              <button type="button" className={!quickMode ? 'active' : ''} onClick={() => setQuickMode(false)}>
+                {t('assess.depthDeep')}
+              </button>
+            </div>
             <div className="mb-mode-toggle" role="group" aria-label={t('assess.progressLabel')}>
               <button type="button" className={!viewAll ? 'active' : ''} onClick={() => setViewAll(false)}>
                 {t('assess.modeStep')}
@@ -258,18 +327,21 @@ export default function Assess() {
         )}
       </div>
 
-      <p className="mb-method">
-        <Info size={14} />
-        <span>
-          {t('assess.method', {
-            total: formatNumber(total),
-            dims: formatNumber(category.dimensions.length),
-            perDim: formatNumber(perDim),
-            max: formatNumber(dimMax),
-            trigger: formatNumber(trigger),
-          })}
-        </span>
-      </p>
+      <div className="mb-method-row">
+        <p className="mb-method">
+          <Info size={14} />
+          <span>
+            {t('assess.method', {
+              total: formatNumber(total),
+              dims: formatNumber(category.dimensions.length),
+              perDim: formatNumber(perDim),
+              max: formatNumber(dimMax),
+              trigger: formatNumber(trigger),
+            })}
+          </span>
+        </p>
+        <span className="mb-kbd-hint"><Keyboard size={13} />{t('assess.kbdHint')}</span>
+      </div>
 
       <form ref={formRef} className="mb-quiz" onSubmit={e => { e.preventDefault(); submit(); }}>
         {visibleDimensions.map(({ d, di }) => (
@@ -281,33 +353,47 @@ export default function Assess() {
               </h2>
               <p>{d.question}</p>
             </div>
-            {d.items.map((item, idx) => (
-              <div className="mb-item" key={item.id}>
-                <p><span className="mb-q-num">{formatNumber(di * perDim + idx + 1)}.</span> {item.text}</p>
-                <div role="radiogroup" aria-label={item.text}>
-                  {bank.meta.scale.labels.map((label, i) => {
-                    const value = bank.meta.scale.min + i;
-                    const active = answers[item.id] === value;
-                    return (
-                      <button
-                        type="button"
-                        key={value}
-                        role="radio"
-                        aria-checked={active}
-                        className={`mb-dot${active ? ' on' : ''}`}
-                        title={label}
-                        onClick={() => set(item.id, value)}
-                      >
-                        <span>{formatNumber(value)}</span>
-                        <em>{label}</em>
-                      </button>
-                    );
-                  })}
+            {d.items.map((item, idx) => {
+              const isFocused = effectiveActiveId === item.id;
+              return (
+                <div
+                  className={`mb-item${isFocused ? ' focused' : ''}`}
+                  key={item.id}
+                  onClick={() => setActiveItemId(item.id)}
+                >
+                  <p><span className="mb-q-num">{formatNumber(di * perDim + idx + 1)}.</span> {item.text}</p>
+                  <div role="radiogroup" aria-label={item.text}>
+                    {bank.meta.scale.labels.map((label, i) => {
+                      const value = bank.meta.scale.min + i;
+                      const active = answers[item.id] === value;
+                      return (
+                        <button
+                          type="button"
+                          key={value}
+                          role="radio"
+                          aria-checked={active}
+                          className={`mb-dot${active ? ' on' : ''}`}
+                          title={label}
+                          onClick={e => { e.stopPropagation(); set(item.id, value); }}
+                        >
+                          <span>{formatNumber(value)}</span>
+                          <em>{label}</em>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </fieldset>
         ))}
+
+        {currentDimComplete && (
+          <div className="mb-dim-done-pill" role="status">
+            <Sparkles size={14} />
+            <span>{t('assess.dimCompleteBanner')}</span>
+          </div>
+        )}
 
         <div className="mb-quiz-foot">
           {noticeMissing !== null && (

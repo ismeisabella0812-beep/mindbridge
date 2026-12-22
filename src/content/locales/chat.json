@@ -10,6 +10,9 @@
       "send": "寄出",
       "sendShortcut": "Ctrl / ⌘ + Enter 发送",
       "startersTitle": "不知从哪开头？点一句试试：",
+      "reportContextBadge": "已附带自评背景：{summary}",
+      "reportContextClear": "移除背景",
+      "reportContextDraft": "我刚做完「{category}」自评，其中「{top}」这一块感觉比较重，想和你随便聊聊。",
       "starters": [
         "最近事情堆在一起，总觉得喘不过气",
         "晚上脑子停不下来，总是睡不好",
@@ -109,6 +112,9 @@
       "send": "Send",
       "sendShortcut": "Ctrl / ⌘ + Enter to send",
       "startersTitle": "Not sure how to start? Try one:",
+      "reportContextBadge": "Attached snapshot context: {summary}",
+      "reportContextClear": "Remove",
+      "reportContextDraft": "I just finished the “{category}” check-in and “{top}” felt heaviest lately. Could we talk about it a little?",
       "starters": [
         "Everything feels piled up and I can't catch my breath",
         "My mind won't slow down at night and sleep feels rough",

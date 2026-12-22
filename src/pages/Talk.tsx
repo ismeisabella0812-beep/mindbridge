@@ -5,23 +5,64 @@ import { ConsentGate } from '../components/Consent';
 import { useContent, useI18n } from '../lib/i18n';
 import { detectRisk, demoReply, demoReplyKey, localizedMessageText, LIMITS, messageTierId, type Channel, type GuardrailContent, type RiskTier } from '../lib/guardrails';
 import { probeService, sendTurn, type ServiceMode } from '../lib/ai';
-import { acceptConsent, activeConversation, consentState, log, newConversation, saveConversation, loadConversations, type ChatMessage, type Conversation, type Settings } from '../lib/store';
+import { acceptConsent, activeConversation, consentState, loadReports, log, newConversation, saveConversation, loadConversations, type ChatMessage, type Conversation, type Settings } from '../lib/store';
+import { dimensionMax, localizeDimension, type AssessmentBank, type QuestionBank, type RuleBook } from '../lib/scoring';
 import { sound } from '../sound';
-import { Send, Plus, Sparkles, ShieldAlert, Feather } from 'lucide-react';
+import { Send, Plus, Sparkles, ShieldAlert, Feather, X } from 'lucide-react';
 
 const now = () => new Date().toISOString();
 const charCount = (value: string) => Array.from(value).length;
 
 type Notice = { key: string; values?: Record<string, string | number> } | null;
 
+function hashParams() {
+  const idx = location.hash.indexOf('?');
+  return idx >= 0 ? new URLSearchParams(location.hash.slice(idx + 1)) : new URLSearchParams();
+}
+
 export default function Talk({ settings }: { settings: Settings }) {
   const { locale, t, formatDate, formatNumber } = useI18n();
   const guardrails = useContent<GuardrailContent>('guardrails');
   const persona = useContent<{ label: string; demoNote: string }>('persona');
   const channels = useContent<Channel[]>('channels');
-  const initial = useMemo(() => activeConversation() ?? newConversation(), []);
+  const assessments = useContent<AssessmentBank>('assessments');
+  const questions = useContent<QuestionBank>('questions');
+  const rules = useContent<RuleBook>('rules');
+
+  const initialReportContext = useMemo(() => {
+    const params = hashParams();
+    if (params.get('from') !== 'report') return null;
+    const reports = loadReports();
+    const targetId = params.get('id');
+    const report = (targetId ? reports.find(r => r.id === targetId)?.report : reports[0]?.report) ?? reports[0]?.report;
+    if (!report) return null;
+    const dims = report.dimensions
+      .filter(d => d.complete)
+      .map(d => localizeDimension(d, assessments, questions, rules, { label: '—', advice: '' }))
+      .sort((a, b) => b.score / dimensionMax(b) - a.score / dimensionMax(a));
+    if (dims.length === 0) return null;
+    const cat = assessments.categories.find(c => c.id === report.categoryId);
+    const catName = cat?.title ?? report.categoryTitle ?? '';
+    const topStr = dims.slice(0, 2).map(d => `${d.name} ${d.score}/${dimensionMax(d)}`).join(' · ');
+    return {
+      summary: `${catName ? `${catName}：` : ''}${topStr}`,
+      catName: catName || dims[0].name,
+      topName: dims[0].name,
+    };
+  }, [assessments, questions, rules]);
+
+  const initial = useMemo(() => {
+    if (initialReportContext) return newConversation();
+    return activeConversation() ?? newConversation();
+  }, [initialReportContext]);
+
   const [convo, setConvo] = useState<Conversation>(initial);
-  const [draft, setDraft] = useState('');
+  const [reportContext, setReportContext] = useState<string | null>(() => initialReportContext?.summary ?? null);
+  const [draft, setDraft] = useState(() =>
+    initialReportContext
+      ? t('chat.reportContextDraft', { category: initialReportContext.catName, top: initialReportContext.topName })
+      : '',
+  );
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<ServiceMode | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -85,6 +126,7 @@ export default function Talk({ settings }: { settings: Settings }) {
         text,
         history: history.map(message => ({ role: message.role, text: message.text })),
         locale,
+        ...(reportContext ? { context: reportContext } : {}),
         ...(convo.sessionId ? { sessionId: convo.sessionId, token: convo.token } : {}),
       });
       log('talk_send');
@@ -124,7 +166,7 @@ export default function Talk({ settings }: { settings: Settings }) {
     void dispatch(text, convo.messages);
   };
 
-  const startNew = () => { const fresh = newConversation(); setConvo(fresh); setDraft(''); setNotice(null); setConsentFor(null); setList(loadConversations()); };
+  const startNew = () => { const fresh = newConversation(); setConvo(fresh); setDraft(''); setNotice(null); setConsentFor(null); setReportContext(null); setList(loadConversations()); };
   const openConvo = (item: Conversation) => { setConvo(item); setDraft(''); setNotice(null); setConsentFor(null); };
 
   const pairs = useMemo(() => {
@@ -231,6 +273,15 @@ export default function Talk({ settings }: { settings: Settings }) {
           </div>
 
           <div className="mb-compose">
+            {reportContext && (
+              <div className="mb-context-pill">
+                <Sparkles size={13} />
+                <span>{t('chat.reportContextBadge', { summary: reportContext })}</span>
+                <button type="button" aria-label={t('chat.reportContextClear')} onClick={() => setReportContext(null)}>
+                  <X size={13} />
+                </button>
+              </div>
+            )}
             <Letter
               theme={settings.paperTheme}
               greeting={t('chat.greetingDraft')}

@@ -1,0 +1,98 @@
+{
+  "em-mood": {
+    "calm": "Your emotional energy looks fairly steady. Keep protecting 15 unscheduled minutes each day just for yourself—even if it's simply listening to a song.",
+    "active": "When your battery is low, drop the pressure to force cheerfulness. Pick one low-friction step today—a warm shower, a 10-minute walk, or texting a single emoji to someone safe—and stop spending energy pretending you're fine."
+  },
+  "em-anxiety": {
+    "calm": "Your alertness feels balanced. Keep externalizing tasks onto paper so small worries don't loop in working memory.",
+    "active": "When worst-case loops take over, try 5-4-3-2-1 grounding (name 5 things you see, 4 you can touch, 3 you hear). Then split your main worry into two columns: “one tiny step I can take today” and “outside my control right now”."
+  },
+  "em-load": {
+    "calm": "Your current workload sits in a manageable zone. Keep leaving a 20% buffer in your schedule for unexpected tasks.",
+    "active": "Staring at a huge to-do list freezes momentum. Shrink today down to 1 essential task + 2 tiny ones, fold everything else into “Look tomorrow”, and give yourself permission to ship a 70% first version."
+  },
+  "em-somatic": {
+    "calm": "Your physical signals look calm overall. Keep up regular water, light stretching, and steady meals as your emotional foundation.",
+    "active": "Your body is flashing an early warning for stress. Try a quick release right now: shrug your shoulders tight for 5 seconds, drop them completely, and take 4 rounds of 4-second inhales / 6-second slow exhales."
+  },
+  "em-worth": {
+    "calm": "Your self-talk is fairly grounded. Keep separating “this task didn't go well” from “I'm not good enough”.",
+    "active": "When your inner critic gets loud, ask: “What would I say to a close friend who made this exact mistake?” Write down one small thing you showed up for before bed each night to recalibrate toward fairness."
+  },
+  "sl-onset": {
+    "calm": "Falling asleep feels relatively smooth. Keep dimming lights 30 minutes before bed and avoiding heated feeds.",
+    "active": "Keep a “brain dump” pad beside your bed: 20 minutes before sleep, write down every unfinished thought so your mind knows tomorrow can hold it. If you're awake past 25 minutes, step out under dim light until drowsiness returns."
+  },
+  "sl-maintain": {
+    "calm": "Sleep continuity looks solid. Maintain a cool, dark room and avoid heavy fluids right before turning in.",
+    "active": "If you wake up mid-night, resist checking the clock or phone—calculating remaining hours spikes alertness. Place your phone out of reach and count slow breaths from 1 to 10 on repeat until sleep drifts back."
+  },
+  "sl-daytime": {
+    "calm": "Daytime alertness and emotional buffer look healthy. Keep any afternoon naps brief (15–20 minutes).",
+    "active": "Avoid leaning on late-afternoon caffeine to survive low-sleep days—it quietly steals tonight's sleep. Cap naps at 20 minutes and grab 15 minutes of morning daylight to anchor your wakefulness signal."
+  },
+  "sl-habits": {
+    "calm": "Your wind-down habits are working in your favor. Keep treating your bed strictly as a rest zone.",
+    "active": "Revenge bedtime scrolling usually means your daytime had zero space that felt truly yours. Move 30 minutes of guilt-free leisure earlier onto a chair or desk, and enable grayscale/sleep mode so the screen stays out of bed."
+  },
+  "sl-rhythm": {
+    "calm": "Your biological clock is reasonably steady. Try keeping weekend wake times within an hour of weekdays.",
+    "active": "Don't try to force an earlier bedtime first—anchor a fixed **wake-up time** instead. Wake at the same hour for 5 days and get bright light right away (even on weekends within ±1 hour); natural sleepiness will shift earlier on its own."
+  },
+  "re-social": {
+    "calm": "You feel relatively at ease around people. Stick to a social pace that matches your energy without forcing performance.",
+    "active": "Post-hangout replay is exhausting, yet most people are 90% focused on themselves (the spotlight effect). Set a gentle time cap before going out (e.g., 1 hour is totally enough) and schedule 20 quiet minutes afterward to decompress."
+  },
+  "re-lonely": {
+    "calm": "You have some supportive threads around you. Reach out casually now and then to keep safe ties warm.",
+    "active": "You don't need a polished speech before opening up. Try a low-pressure opener with a trusted friend—or a free anonymous listener: “I'm feeling a bit drained lately; no advice needed, just wanted to share a couple lines.”"
+  },
+  "re-boundary": {
+    "calm": "You balance your needs and others' fairly well. Keep using “Let me check and get back to you” as a healthy pause.",
+    "active": "Practice saying no on small requests using a pause phrase: “Let me check my bandwidth and reply later.” A polite boundary needs no long excuse—a simple “I'm stretched thin right now and can't take this on” is enough."
+  },
+  "re-conflict": {
+    "calm": "Peer dynamics look steady right now. Clarifying tiny misunderstandings early prevents needless overthinking.",
+    "active": "When distance creeps in, try an “I-statement” instead of guessing: “I noticed we've talked less lately and I care about our friendship—have things been busy?” Also allow draining dynamics to loosen naturally."
+  },
+  "re-family": {
+    "calm": "Home communication pressure looks manageable. Sharing small everyday moments helps keep channels open.",
+    "active": "When talks with family turn into lectures, state your emotional need upfront: “I'm pretty worn out right now—I just need a moment to be heard, and we can talk solutions tomorrow.” A short text or note can also lower tension."
+  },
+  "fg-procrast": {
+    "calm": "Starting tasks feels manageable. Keep breaking big goals into tiny, concrete action verbs.",
+    "active": "Procrastination is rarely laziness—it's emotional friction around overwhelm or imperfection. Try the 5-minute micro-start: open the file and write just 3 rough lines, with full permission to stop after 5 minutes."
+  },
+  "fg-attention": {
+    "calm": "Your focus endurance looks solid. Keep muting non-essential pings to protect deep work blocks.",
+    "active": "Redesign your space instead of fighting willpower: place your phone in another room for 25 minutes and leave only one tab open. After scrolling short videos, pause for 60 seconds with eyes closed before switching back to study."
+  },
+  "fg-perfect": {
+    "calm": "You're comfortable iterating on imperfect drafts. Keep embracing “rough first, refine later”.",
+    "active": "Trade “aim for 100%” for “ship a messy 60% draft first”. Deliberately leave one tiny harmless flaw to prove nothing collapses—and if one block of your day slips, restart at the next hour instead of writing off the whole day."
+  },
+  "fg-drive": {
+    "calm": "Your direction and inner spark feel fairly clear. Pause now and then to notice how far you've already come.",
+    "active": "During a foggy season, skip trying to solve your entire life purpose in your head. Run tiny 1-hour low-stakes experiments around mild curiosities—momentum and spark usually grow after action, not before."
+  },
+  "fg-recovery": {
+    "calm": "You make space to recharge. Keep treating genuine offline rest as a non-negotiable part of your rhythm.",
+    "active": "Separate true recharging from numb doom-scrolling. Build a 3-item screen-free recharge menu (a quiet walk, warm shower, 10-minute stretch, doodling) and schedule 20 minutes of guilt-free rest on your calendar like any real task."
+  },
+  "mood": {
+    "calm": "Mood looks steady overall; keep protecting small daily moments that replenish you.",
+    "active": "Lower the bar on heavy days—choose one tiny restorative step and let someone you trust (or Xiaoqiao) hear how you're doing."
+  },
+  "stress": {
+    "calm": "Pressure feels manageable right now; keep leaving breathing room in your schedule.",
+    "active": "Trim today down to 1–2 essential priorities, embrace rough drafts, and step back from constant comparison."
+  },
+  "sleep": {
+    "calm": "Your sleep rhythm looks steady; keep protecting a calm 30-minute wind-down.",
+    "active": "Start by anchoring a consistent wake time and keeping screens out of bed; step out briefly if wide awake past 25 minutes."
+  },
+  "peer": {
+    "calm": "Your social ties look reasonably steady; keep tending the spaces where you feel safe.",
+    "active": "Try a low-pressure message to a trusted person or anonymous listener, and practice gentle boundaries when feeling stretched."
+  }
+}
